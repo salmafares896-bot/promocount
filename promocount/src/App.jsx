@@ -1,8 +1,21 @@
 import React, { useState, useEffect } from 'react';
-import { ShoppingCart, Plus, Minus, Trash2, RotateCcw, Calculator, Sparkles, Receipt } from 'lucide-react';
+import {
+  ShoppingCart,
+  Plus,
+  Minus,
+  Trash2,
+  RotateCcw,
+  Calculator,
+  Sparkles,
+  Receipt,
+  Star,
+  Pencil,
+  X,
+  Check,
+} from 'lucide-react';
 
-// Produits fréquents (modifiables selon tes habitudes)
-const PRODUITS_RAPIDES = [
+// Liste initiale par défaut (uniquement au premier lancement)
+const PRODUITS_DEFAUT = [
   { id: 'p1', nom: 'Pack Sodas', prixHT: 8.50, tva: 5.5, emoji: '🥤' },
   { id: 'p2', nom: 'Pack Eau 1.5L', prixHT: 2.40, tva: 5.5, emoji: '💧' },
   { id: 'p3', nom: 'Gobelets (x50)', prixHT: 6.00, tva: 20, emoji: '🥛' },
@@ -11,7 +24,8 @@ const PRODUITS_RAPIDES = [
   { id: 'p6', nom: 'Sacs Poubelle', prixHT: 7.50, tva: 20, emoji: '🗑️' },
 ];
 
-// Couleurs par taux de TVA pour repérer en un clin d'œil
+const EMOJIS_DISPO = ['🥤', '💧', '🍺', '🍷', '🧃', '☕', '🥨', '🍕', '🍬', '🥛', '🍽️', '🗑️', '🧊', '📦'];
+
 const TVA_STYLES = {
   5.5: { badge: 'bg-emerald-500/15 text-emerald-700 border-emerald-200', active: 'bg-emerald-600 text-white border-emerald-600 shadow-emerald-200' },
   10: { badge: 'bg-amber-500/15 text-amber-700 border-amber-200', active: 'bg-amber-500 text-white border-amber-500 shadow-amber-200' },
@@ -20,23 +34,42 @@ const TVA_STYLES = {
 
 export default function App() {
   const [budget, setBudget] = useState(() => Number(localStorage.getItem('bde_budget')) || 250);
+  
   const [panier, setPanier] = useState(() => {
     const saved = localStorage.getItem('bde_panier');
     return saved ? JSON.parse(saved) : [];
   });
 
+  // Produits habituels sauvegardés sur l'appareil
+  const [produitsRapides, setProduitsRapides] = useState(() => {
+    const saved = localStorage.getItem('bde_favoris');
+    return saved ? JSON.parse(saved) : PRODUITS_DEFAUT;
+  });
+
+  // États saisie rayon
   const [nomArticle, setNomArticle] = useState('');
   const [prixSaisi, setPrixSaisi] = useState('');
   const [estHT, setEstHT] = useState(true);
   const [tauxTva, setTauxTva] = useState(5.5);
   const [quantite, setQuantite] = useState(1);
 
+  // États gestion des produits habituels
+  const [modeEditionFavoris, setModeEditionFavoris] = useState(false);
+  const [ajoutFavoriOuvert, setAjoutFavoriOuvert] = useState(false);
+  const [favNom, setFavNom] = useState('');
+  const [favPrix, setFavPrix] = useState('');
+  const [favEstHT, setFavEstHT] = useState(true);
+  const [favTva, setFavTva] = useState(5.5);
+  const [favEmoji, setFavEmoji] = useState('🥤');
+
   useEffect(() => {
     localStorage.setItem('bde_budget', budget);
     localStorage.setItem('bde_panier', JSON.stringify(panier));
-  }, [budget, panier]);
+    localStorage.setItem('bde_favoris', JSON.stringify(produitsRapides));
+  }, [budget, panier, produitsRapides]);
 
   const ajouterRapide = (prod) => {
+    if (modeEditionFavoris) return;
     const prixTTC = prod.prixHT * (1 + prod.tva / 100);
     ajouterAuPanier(prod.nom, prod.prixHT, prixTTC, prod.tva, 1);
   };
@@ -74,6 +107,48 @@ export default function App() {
         .map((item) => (item.id === id ? { ...item, qte: item.qte + delta } : item))
         .filter((item) => item.qte > 0)
     );
+  };
+
+  // Créer un nouveau produit habituel depuis le formulaire dédié
+  const creerFavori = (e) => {
+    e.preventDefault();
+    const valeur = parseFloat(favPrix.replace(',', '.'));
+    if (!favNom.trim() || !valeur || valeur <= 0) return;
+
+    const prixHT = favEstHT ? valeur : valeur / (1 + favTva / 100);
+    const nouveau = {
+      id: 'fav_' + Date.now(),
+      nom: favNom.trim(),
+      prixHT,
+      tva: favTva,
+      emoji: favEmoji,
+    };
+
+    setProduitsRapides((prev) => [...prev, nouveau]);
+    setFavNom('');
+    setFavPrix('');
+    setAjoutFavoriOuvert(false);
+  };
+
+  // Épingler un article déjà présent dans le chariot vers les favoris
+  const epinglerDepuisChariot = (item) => {
+    const dejaPresent = produitsRapides.some((p) => p.nom.toLowerCase() === item.nom.toLowerCase());
+    if (dejaPresent) return;
+
+    setProduitsRapides((prev) => [
+      ...prev,
+      {
+        id: 'fav_' + Date.now(),
+        nom: item.nom,
+        prixHT: item.prixHT,
+        tva: item.tva,
+        emoji: '⭐',
+      },
+    ]);
+  };
+
+  const supprimerFavori = (id) => {
+    setProduitsRapides((prev) => prev.filter((p) => p.id !== id));
   };
 
   const totalHT = panier.reduce((acc, item) => acc + item.prixHT * item.qte, 0);
@@ -272,29 +347,173 @@ export default function App() {
             </button>
           </form>
 
-          {/* SECTION 2 : GRILLE FAÇON SUMUP */}
+          {/* SECTION 2 : PRODUITS HABITUELS PERSONNALISABLES */}
           <div>
-            <h2 className="font-bold text-xs uppercase tracking-wider text-slate-400 mb-2.5 px-1">
-              Accès rapide (1 tap)
-            </h2>
+            <div className="flex justify-between items-center mb-2.5 px-1">
+              <h2 className="font-bold text-xs uppercase tracking-wider text-slate-400">
+                Produits habituels ({produitsRapides.length})
+              </h2>
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAjoutFavoriOuvert(!ajoutFavoriOuvert);
+                    setModeEditionFavoris(false);
+                  }}
+                  className="text-xs font-bold text-indigo-600 bg-indigo-50 hover:bg-indigo-100 px-2.5 py-1 rounded-lg flex items-center gap-1 transition"
+                >
+                  <Plus size={13} strokeWidth={2.5} /> Nouveau
+                </button>
+                {produitsRapides.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setModeEditionFavoris(!modeEditionFavoris);
+                      setAjoutFavoriOuvert(false);
+                    }}
+                    className={`text-xs font-bold px-2.5 py-1 rounded-lg flex items-center gap-1 transition ${
+                      modeEditionFavoris
+                        ? 'bg-slate-800 text-white'
+                        : 'text-slate-500 hover:bg-slate-200/70'
+                    }`}
+                  >
+                    {modeEditionFavoris ? <><Check size={13} /> OK</> : <><Pencil size={12} /> Gérer</>}
+                  </button>
+                )}
+              </div>
+            </div>
+
+            {/* MINI FORMULAIRE D'AJOUT DE PRODUIT HABITUEL */}
+            {ajoutFavoriOuvert && (
+              <form
+                onSubmit={creerFavori}
+                className="animate-item bg-indigo-50/70 border border-indigo-200 p-3.5 rounded-2xl mb-3 space-y-3"
+              >
+                <div className="flex justify-between items-center">
+                  <span className="text-xs font-extrabold text-indigo-900">Enregistrer un produit habituel</span>
+                  <button
+                    type="button"
+                    onClick={() => setAjoutFavoriOuvert(false)}
+                    className="text-slate-400 hover:text-slate-600"
+                  >
+                    <X size={16} />
+                  </button>
+                </div>
+
+                {/* Choix d'emoji */}
+                <div className="flex gap-1.5 overflow-x-auto pb-1">
+                  {EMOJIS_DISPO.map((em) => (
+                    <button
+                      key={em}
+                      type="button"
+                      onClick={() => setFavEmoji(em)}
+                      className={`w-8 h-8 rounded-xl flex items-center justify-center text-base shrink-0 transition ${
+                        favEmoji === em ? 'bg-indigo-600 shadow-sm scale-110' : 'bg-white border border-slate-200'
+                      }`}
+                    >
+                      {em}
+                    </button>
+                  ))}
+                </div>
+
+                <div className="grid grid-cols-5 gap-2">
+                  <input
+                    type="text"
+                    placeholder="Nom (ex: Fût Blonde)"
+                    value={favNom}
+                    onChange={(e) => setFavNom(e.target.value)}
+                    className="col-span-3 bg-white border border-indigo-200 rounded-xl px-3 py-2 text-xs font-medium focus:outline-none focus:border-indigo-500"
+                    required
+                  />
+                  <input
+                    type="number"
+                    step="0.01"
+                    inputMode="decimal"
+                    placeholder={favEstHT ? 'Prix HT €' : 'Prix TTC €'}
+                    value={favPrix}
+                    onChange={(e) => setFavPrix(e.target.value)}
+                    className="col-span-2 bg-white border border-indigo-200 rounded-xl px-3 py-2 text-xs font-black text-right focus:outline-none focus:border-indigo-500"
+                    required
+                  />
+                </div>
+
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex gap-1">
+                    {[5.5, 10, 20].map((t) => (
+                      <button
+                        key={t}
+                        type="button"
+                        onClick={() => setFavTva(t)}
+                        className={`px-2 py-1 rounded-lg text-[11px] font-bold border ${
+                          favTva === t ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-white text-slate-600 border-slate-200'
+                        }`}
+                      >
+                        {t}%
+                      </button>
+                    ))}
+                  </div>
+
+                  <div className="flex bg-white p-0.5 rounded-lg border border-indigo-200 text-[11px] font-bold">
+                    <button
+                      type="button"
+                      onClick={() => setFavEstHT(true)}
+                      className={`px-2 py-0.5 rounded-md ${favEstHT ? 'bg-indigo-600 text-white' : 'text-slate-500'}`}
+                    >
+                      HT
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setFavEstHT(false)}
+                      className={`px-2 py-0.5 rounded-md ${!favEstHT ? 'bg-indigo-600 text-white' : 'text-slate-500'}`}
+                    >
+                      TTC
+                    </button>
+                  </div>
+
+                  <button
+                    type="submit"
+                    className="bg-indigo-600 text-white text-xs font-bold px-3 py-1.5 rounded-xl shadow-xs hover:bg-indigo-700"
+                  >
+                    Enregistrer
+                  </button>
+                </div>
+              </form>
+            )}
+
+            {/* GRILLE DES PRODUITS HABITUELS */}
             <div className="grid grid-cols-3 gap-2.5">
-              {PRODUITS_RAPIDES.map((prod) => {
+              {produitsRapides.map((prod) => {
                 const ttc = prod.prixHT * (1 + prod.tva / 100);
                 return (
-                  <button
-                    key={prod.id}
-                    onClick={() => ajouterRapide(prod)}
-                    className="group bg-white hover:border-indigo-300 p-3 rounded-2xl border border-slate-200/80 shadow-xs flex flex-col items-center text-center active:scale-95 transition-all"
-                  >
-                    <div className="w-10 h-10 rounded-2xl bg-slate-50 group-hover:bg-indigo-50 flex items-center justify-center text-xl mb-1.5 transition-colors">
-                      {prod.emoji}
-                    </div>
-                    <span className="text-xs font-bold text-slate-700 line-clamp-1">{prod.nom}</span>
-                    <span className="text-xs font-black text-indigo-600 mt-1 tabular-nums">{ttc.toFixed(2)} €</span>
-                    <span className="text-[10px] font-medium text-slate-400 tabular-nums">
-                      {prod.prixHT.toFixed(2)}€ HT
-                    </span>
-                  </button>
+                  <div key={prod.id} className="relative">
+                    {modeEditionFavoris && (
+                      <button
+                        type="button"
+                        onClick={() => supprimerFavori(prod.id)}
+                        className="absolute -top-1.5 -right-1.5 z-10 w-6 h-6 bg-rose-600 text-white rounded-full shadow-md flex items-center justify-center hover:bg-rose-700 active:scale-90 transition"
+                      >
+                        <X size={13} strokeWidth={3} />
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => ajouterRapide(prod)}
+                      className={`w-full group bg-white p-3 rounded-2xl border shadow-xs flex flex-col items-center text-center transition-all ${
+                        modeEditionFavoris
+                          ? 'border-rose-200 opacity-85'
+                          : 'border-slate-200/80 hover:border-indigo-300 active:scale-95'
+                      }`}
+                    >
+                      <div className="w-10 h-10 rounded-2xl bg-slate-50 group-hover:bg-indigo-50 flex items-center justify-center text-xl mb-1.5 transition-colors">
+                        {prod.emoji}
+                      </div>
+                      <span className="text-xs font-bold text-slate-700 line-clamp-1">{prod.nom}</span>
+                      <span className="text-xs font-black text-indigo-600 mt-1 tabular-nums">{ttc.toFixed(2)} €</span>
+                      <span className="text-[10px] font-medium text-slate-400 tabular-nums">
+                        {prod.prixHT.toFixed(2)}€ HT
+                      </span>
+                    </button>
+                  </div>
                 );
               })}
             </div>
@@ -325,55 +544,70 @@ export default function App() {
                 </div>
                 <p className="text-sm font-bold text-slate-600">Chariot vide</p>
                 <p className="text-xs text-slate-400 mt-1">
-                  Scanne les prix en rayon ou clique sur un produit rapide ci-dessus.
+                  Scanne les prix en rayon ou clique sur un produit habituel ci-dessus.
                 </p>
               </div>
             ) : (
               <div className="space-y-2.5">
-                {panier.map((item) => (
-                  <div
-                    key={item.id}
-                    className="animate-item bg-white p-3.5 rounded-2xl border border-slate-200/80 shadow-xs flex justify-between items-center gap-2"
-                  >
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-center gap-2">
-                        <p className="font-bold text-sm text-slate-800 truncate">{item.nom}</p>
-                        <span
-                          className={`text-[10px] font-extrabold px-1.5 py-0.5 rounded-md border shrink-0 ${
-                            TVA_STYLES[item.tva]?.badge || 'bg-slate-100 text-slate-600'
-                          }`}
-                        >
-                          {item.tva}%
+                {panier.map((item) => {
+                  const estDejaFavori = produitsRapides.some(
+                    (p) => p.nom.toLowerCase() === item.nom.toLowerCase()
+                  );
+                  return (
+                    <div
+                      key={item.id}
+                      className="animate-item bg-white p-3.5 rounded-2xl border border-slate-200/80 shadow-xs flex justify-between items-center gap-2"
+                    >
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => epinglerDepuisChariot(item)}
+                            title={estDejaFavori ? 'Déjà dans tes produits habituels' : 'Enregistrer comme produit habituel'}
+                            className={`shrink-0 transition ${
+                              estDejaFavori ? 'text-amber-400' : 'text-slate-300 hover:text-amber-400'
+                            }`}
+                          >
+                            <Star size={14} fill={estDejaFavori ? 'currentColor' : 'none'} />
+                          </button>
+                          <p className="font-bold text-sm text-slate-800 truncate">{item.nom}</p>
+                          <span
+                            className={`text-[10px] font-extrabold px-1.5 py-0.5 rounded-md border shrink-0 ${
+                              TVA_STYLES[item.tva]?.badge || 'bg-slate-100 text-slate-600'
+                            }`}
+                          >
+                            {item.tva}%
+                          </span>
+                        </div>
+                        <p className="text-xs text-slate-400 mt-0.5 tabular-nums pl-5">
+                          {item.prixHT.toFixed(2)}€ HT •{' '}
+                          <span className="font-semibold text-slate-600">{item.prixTTC.toFixed(2)}€ TTC/u</span>
+                        </p>
+                      </div>
+
+                      <div className="flex items-center gap-2.5 shrink-0">
+                        <div className="flex items-center bg-slate-100 p-0.5 rounded-xl">
+                          <button
+                            onClick={() => modifierQte(item.id, -1)}
+                            className="w-7 h-7 flex items-center justify-center rounded-lg hover:bg-white text-slate-600 transition"
+                          >
+                            {item.qte === 1 ? <Trash2 size={13} className="text-rose-500" /> : <Minus size={13} />}
+                          </button>
+                          <span className="w-6 text-center text-xs font-black tabular-nums">{item.qte}</span>
+                          <button
+                            onClick={() => modifierQte(item.id, 1)}
+                            className="w-7 h-7 flex items-center justify-center rounded-lg hover:bg-white text-slate-600 transition"
+                          >
+                            <Plus size={13} />
+                          </button>
+                        </div>
+                        <span className="font-black text-sm w-16 text-right tabular-nums text-slate-900">
+                          {(item.prixTTC * item.qte).toFixed(2)} €
                         </span>
                       </div>
-                      <p className="text-xs text-slate-400 mt-0.5 tabular-nums">
-                        {item.prixHT.toFixed(2)}€ HT •{' '}
-                        <span className="font-semibold text-slate-600">{item.prixTTC.toFixed(2)}€ TTC/u</span>
-                      </p>
                     </div>
-
-                    <div className="flex items-center gap-2.5 shrink-0">
-                      <div className="flex items-center bg-slate-100 p-0.5 rounded-xl">
-                        <button
-                          onClick={() => modifierQte(item.id, -1)}
-                          className="w-7 h-7 flex items-center justify-center rounded-lg hover:bg-white text-slate-600 transition"
-                        >
-                          {item.qte === 1 ? <Trash2 size={13} className="text-rose-500" /> : <Minus size={13} />}
-                        </button>
-                        <span className="w-6 text-center text-xs font-black tabular-nums">{item.qte}</span>
-                        <button
-                          onClick={() => modifierQte(item.id, 1)}
-                          className="w-7 h-7 flex items-center justify-center rounded-lg hover:bg-white text-slate-600 transition"
-                        >
-                          <Plus size={13} />
-                        </button>
-                      </div>
-                      <span className="font-black text-sm w-16 text-right tabular-nums text-slate-900">
-                        {(item.prixTTC * item.qte).toFixed(2)} €
-                      </span>
-                    </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             )}
           </div>
