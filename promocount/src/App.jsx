@@ -12,19 +12,20 @@ import {
   Pencil,
   X,
   Check,
+  Package,
 } from 'lucide-react';
 
-// Liste initiale par défaut (uniquement au premier lancement)
+// Liste initiale par défaut (avec exemple de lots grossiste)
 const PRODUITS_DEFAUT = [
-  { id: 'p1', nom: 'Pack Sodas', prixHT: 8.50, tva: 5.5, emoji: '🥤' },
-  { id: 'p2', nom: 'Pack Eau 1.5L', prixHT: 2.40, tva: 5.5, emoji: '💧' },
-  { id: 'p3', nom: 'Gobelets (x50)', prixHT: 6.00, tva: 20, emoji: '🥛' },
-  { id: 'p4', nom: 'Snacks / Chips', prixHT: 1.80, tva: 5.5, emoji: '🥨' },
-  { id: 'p5', nom: 'Pack Bières', prixHT: 14.00, tva: 20, emoji: '🍺' },
-  { id: 'p6', nom: 'Sacs Poubelle', prixHT: 7.50, tva: 20, emoji: '🗑️' },
+  { id: 'p1', nom: 'Kinder Bueno', prixHT: 0.77, lot: 30, tva: 5.5, emoji: '🍫' },
+  { id: 'p2', nom: 'Pack Sodas', prixHT: 0.35, lot: 24, tva: 5.5, emoji: '🥤' },
+  { id: 'p3', nom: 'Pack Eau 1.5L', prixHT: 0.40, lot: 6, tva: 5.5, emoji: '💧' },
+  { id: 'p4', nom: 'Gobelets Eco', prixHT: 0.12, lot: 50, tva: 20, emoji: '🥛' },
+  { id: 'p5', nom: 'Pack Bières', prixHT: 0.58, lot: 24, tva: 20, emoji: '🍺' },
+  { id: 'p6', nom: 'Sacs Poubelle', prixHT: 7.50, lot: 1, tva: 20, emoji: '🗑️' },
 ];
 
-const EMOJIS_DISPO = ['🥤', '💧', '🍺', '🍷', '🧃', '☕', '🥨', '🍕', '🍬', '🥛', '🍽️', '🗑️', '🧊', '📦'];
+const EMOJIS_DISPO = ['🍫', '🥤', '💧', '🍺', '🍷', '🧃', '☕', '🥨', '🍕', '🍬', '🥛', '🍽️', '🗑️', '🧊', '📦'];
 
 const TVA_STYLES = {
   5.5: { badge: 'bg-emerald-500/15 text-emerald-700 border-emerald-200', active: 'bg-emerald-600 text-white border-emerald-600 shadow-emerald-200' },
@@ -40,7 +41,6 @@ export default function App() {
     return saved ? JSON.parse(saved) : [];
   });
 
-  // Produits habituels sauvegardés sur l'appareil
   const [produitsRapides, setProduitsRapides] = useState(() => {
     const saved = localStorage.getItem('bde_favoris');
     return saved ? JSON.parse(saved) : PRODUITS_DEFAUT;
@@ -49,18 +49,20 @@ export default function App() {
   // États saisie rayon
   const [nomArticle, setNomArticle] = useState('');
   const [prixSaisi, setPrixSaisi] = useState('');
+  const [tailleLot, setTailleLot] = useState(1); // Nombre d'unités dans le lot (ex: 30)
   const [estHT, setEstHT] = useState(true);
   const [tauxTva, setTauxTva] = useState(5.5);
-  const [quantite, setQuantite] = useState(1);
+  const [quantite, setQuantite] = useState(1); // Nombre de lots pris (ex: 1 carton)
 
   // États gestion des produits habituels
   const [modeEditionFavoris, setModeEditionFavoris] = useState(false);
   const [ajoutFavoriOuvert, setAjoutFavoriOuvert] = useState(false);
   const [favNom, setFavNom] = useState('');
   const [favPrix, setFavPrix] = useState('');
+  const [favLot, setFavLot] = useState(1);
   const [favEstHT, setFavEstHT] = useState(true);
   const [favTva, setFavTva] = useState(5.5);
-  const [favEmoji, setFavEmoji] = useState('🥤');
+  const [favEmoji, setFavEmoji] = useState('🍫');
 
   useEffect(() => {
     localStorage.setItem('bde_budget', budget);
@@ -68,36 +70,63 @@ export default function App() {
     localStorage.setItem('bde_favoris', JSON.stringify(produitsRapides));
   }, [budget, panier, produitsRapides]);
 
+  // Ajouter un produit habituel (en tenant compte de son lot)
   const ajouterRapide = (prod) => {
     if (modeEditionFavoris) return;
-    const prixTTC = prod.prixHT * (1 + prod.tva / 100);
-    ajouterAuPanier(prod.nom, prod.prixHT, prixTTC, prod.tva, 1);
+    const lot = prod.lot || 1;
+    const prixUnitaireTTC = prod.prixHT * (1 + prod.tva / 100);
+    ajouterAuPanier(prod.nom, prod.prixHT, prixUnitaireTTC, prod.tva, lot, 1);
   };
 
+  // Ajouter depuis la saisie rayon : ((prixUnitaire * taxe) * lot) * quantite
   const handleAjoutManuel = (e) => {
     e.preventDefault();
     const valeur = parseFloat(prixSaisi.replace(',', '.'));
+    const lot = Math.max(1, parseInt(tailleLot, 10) || 1);
     if (!valeur || valeur <= 0) return;
 
-    const nom = nomArticle.trim() || `Article TVA ${tauxTva}%`;
-    const prixHT = estHT ? valeur : valeur / (1 + tauxTva / 100);
-    const prixTTC = estHT ? valeur * (1 + tauxTva / 100) : valeur;
+    const nom = nomArticle.trim() || (lot > 1 ? `Lot x${lot} (TVA ${tauxTva}%)` : `Article TVA ${tauxTva}%`);
+    const prixUnitaireHT = estHT ? valeur : valeur / (1 + tauxTva / 100);
+    const prixUnitaireTTC = estHT ? valeur * (1 + tauxTva / 100) : valeur;
 
-    ajouterAuPanier(nom, prixHT, prixTTC, tauxTva, quantite);
+    ajouterAuPanier(nom, prixUnitaireHT, prixUnitaireTTC, tauxTva, lot, quantite);
+
     setNomArticle('');
     setPrixSaisi('');
+    setTailleLot(1);
     setQuantite(1);
   };
 
-  const ajouterAuPanier = (nom, prixHT, prixTTC, tva, qte) => {
+  const ajouterAuPanier = (nom, prixUnitaireHT, prixUnitaireTTC, tva, lot, qte) => {
+    const prixLotHT = prixUnitaireHT * lot;
+    const prixLotTTC = prixUnitaireTTC * lot;
+
     setPanier((prev) => {
-      const existant = prev.find((item) => item.nom === nom && Math.abs(item.prixTTC - prixTTC) < 0.01);
+      const existant = prev.find(
+        (item) =>
+          item.nom === nom &&
+          (item.lot || 1) === lot &&
+          Math.abs(item.prixLotTTC - prixLotTTC) < 0.01
+      );
       if (existant) {
         return prev.map((item) =>
           item.id === existant.id ? { ...item, qte: item.qte + qte } : item
         );
       }
-      return [{ id: Date.now(), nom, prixHT, prixTTC, tva, qte }, ...prev];
+      return [
+        {
+          id: Date.now(),
+          nom,
+          prixUnitaireHT,
+          prixUnitaireTTC,
+          prixLotHT,
+          prixLotTTC,
+          lot,
+          tva,
+          qte,
+        },
+        ...prev,
+      ];
     });
   };
 
@@ -109,10 +138,10 @@ export default function App() {
     );
   };
 
-  // Créer un nouveau produit habituel depuis le formulaire dédié
   const creerFavori = (e) => {
     e.preventDefault();
     const valeur = parseFloat(favPrix.replace(',', '.'));
+    const lot = Math.max(1, parseInt(favLot, 10) || 1);
     if (!favNom.trim() || !valeur || valeur <= 0) return;
 
     const prixHT = favEstHT ? valeur : valeur / (1 + favTva / 100);
@@ -120,6 +149,7 @@ export default function App() {
       id: 'fav_' + Date.now(),
       nom: favNom.trim(),
       prixHT,
+      lot,
       tva: favTva,
       emoji: favEmoji,
     };
@@ -127,10 +157,10 @@ export default function App() {
     setProduitsRapides((prev) => [...prev, nouveau]);
     setFavNom('');
     setFavPrix('');
+    setFavLot(1);
     setAjoutFavoriOuvert(false);
   };
 
-  // Épingler un article déjà présent dans le chariot vers les favoris
   const epinglerDepuisChariot = (item) => {
     const dejaPresent = produitsRapides.some((p) => p.nom.toLowerCase() === item.nom.toLowerCase());
     if (dejaPresent) return;
@@ -140,7 +170,8 @@ export default function App() {
       {
         id: 'fav_' + Date.now(),
         nom: item.nom,
-        prixHT: item.prixHT,
+        prixHT: item.prixUnitaireHT ?? item.prixHT,
+        lot: item.lot || 1,
         tva: item.tva,
         emoji: '⭐',
       },
@@ -151,11 +182,31 @@ export default function App() {
     setProduitsRapides((prev) => prev.filter((p) => p.id !== id));
   };
 
-  const totalHT = panier.reduce((acc, item) => acc + item.prixHT * item.qte, 0);
-  const totalTTC = panier.reduce((acc, item) => acc + item.prixTTC * item.qte, 0);
+  // Calculs globaux (compatibles même avec les anciens paniers déjà en mémoire)
+  const totalHT = panier.reduce((acc, item) => {
+    const lotHT = item.prixLotHT ?? item.prixHT * (item.lot || 1);
+    return acc + lotHT * item.qte;
+  }, 0);
+
+  const totalTTC = panier.reduce((acc, item) => {
+    const lotTTC = item.prixLotTTC ?? item.prixTTC * (item.lot || 1);
+    return acc + lotTTC * item.qte;
+  }, 0);
+
   const totalTVA = totalTTC - totalHT;
   const resteBudget = budget - totalTTC;
   const pourcentageUtilise = budget > 0 ? Math.min(100, Math.max(0, (totalTTC / budget) * 100)) : 100;
+
+  // Aperçu du prix total en direct dans le bouton "Ajouter au chariot"
+  const calculApercuBouton = () => {
+    const val = parseFloat(prixSaisi.replace(',', '.'));
+    if (!val || val <= 0) return null;
+    const lot = Math.max(1, parseInt(tailleLot, 10) || 1);
+    const unitaireTTC = estHT ? val * (1 + tauxTva / 100) : val;
+    return (unitaireTTC * lot * quantite).toFixed(2);
+  };
+
+  const apercuTTC = calculApercuBouton();
 
   return (
     <div className="min-h-screen bg-slate-100/90 text-slate-800 font-sans pb-24 selection:bg-indigo-100">
@@ -234,7 +285,7 @@ export default function App() {
         </div>
 
         <div className="px-4 space-y-6 mt-2">
-          {/* SECTION 1 : CALCULATEUR EN RAYON */}
+          {/* SECTION 1 : CALCULATEUR EN RAYON (AVEC GESTION DE LOT) */}
           <form
             onSubmit={handleAjoutManuel}
             className="bg-white p-4 rounded-3xl shadow-sm border border-slate-200/80 space-y-3.5"
@@ -266,30 +317,76 @@ export default function App() {
               </div>
             </div>
 
-            <div className="grid grid-cols-5 gap-2">
-              <input
-                type="text"
-                placeholder="Nom (ex: Jus d'orange)"
-                value={nomArticle}
-                onChange={(e) => setNomArticle(e.target.value)}
-                className="col-span-3 bg-slate-50 border border-slate-200 focus:border-indigo-500 focus:bg-white focus:outline-none rounded-2xl px-3.5 py-3 text-sm transition"
-              />
-              <div className="col-span-2 relative">
-                <input
-                  type="number"
-                  step="0.01"
-                  inputMode="decimal"
-                  placeholder="0.00"
-                  value={prixSaisi}
-                  onChange={(e) => setPrixSaisi(e.target.value)}
-                  className="w-full bg-slate-50 border border-slate-200 focus:border-indigo-500 focus:bg-white focus:outline-none rounded-2xl pl-3 pr-7 py-3 text-base font-black text-right tabular-nums transition"
-                  required
-                />
-                <span className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 font-bold text-sm">€</span>
+            {/* Ligne Nom */}
+            <input
+              type="text"
+              placeholder="Nom du produit (ex: Kinder Bueno)"
+              value={nomArticle}
+              onChange={(e) => setNomArticle(e.target.value)}
+              className="w-full bg-slate-50 border border-slate-200 focus:border-indigo-500 focus:bg-white focus:outline-none rounded-2xl px-3.5 py-2.5 text-sm transition"
+            />
+
+            {/* Ligne Prix Unitaire + Taille du lot */}
+            <div className="grid grid-cols-2 gap-2.5">
+              <div>
+                <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1 px-1">
+                  Prix unité ({estHT ? 'HT' : 'TTC'})
+                </label>
+                <div className="relative">
+                  <input
+                    type="number"
+                    step="0.01"
+                    inputMode="decimal"
+                    placeholder="0.77"
+                    value={prixSaisi}
+                    onChange={(e) => setPrixSaisi(e.target.value)}
+                    className="w-full bg-slate-50 border border-slate-200 focus:border-indigo-500 focus:bg-white focus:outline-none rounded-2xl pl-3 pr-7 py-2.5 text-base font-black text-right tabular-nums transition"
+                    required
+                  />
+                  <span className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 font-bold text-sm">€</span>
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1 px-1">
+                  Vendu par lot de
+                </label>
+                <div className="relative">
+                  <Package size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-indigo-500" />
+                  <input
+                    type="number"
+                    min="1"
+                    inputMode="numeric"
+                    value={tailleLot}
+                    onChange={(e) => setTailleLot(e.target.value)}
+                    className="w-full bg-indigo-50/50 border border-indigo-200/80 focus:border-indigo-500 focus:bg-white focus:outline-none rounded-2xl pl-8 pr-8 py-2.5 text-base font-black text-right text-indigo-900 tabular-nums transition"
+                  />
+                  <span className="absolute right-3 top-1/2 -translate-y-1/2 text-indigo-400 font-bold text-xs">u.</span>
+                </div>
               </div>
             </div>
 
-            <div className="flex items-center justify-between gap-2">
+            {/* Raccourcis rapides de lots courants */}
+            <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
+              <span className="text-[10px] font-bold text-slate-400 shrink-0">Lots :</span>
+              {[1, 6, 12, 24, 30, 50].map((preset) => (
+                <button
+                  key={preset}
+                  type="button"
+                  onClick={() => setTailleLot(preset)}
+                  className={`px-2 py-0.5 rounded-lg text-[11px] font-bold border transition ${
+                    Number(tailleLot) === preset
+                      ? 'bg-indigo-600 text-white border-indigo-600'
+                      : 'bg-slate-50 text-slate-500 border-slate-200 hover:bg-slate-100'
+                  }`}
+                >
+                  {preset === 1 ? 'À l’unité (1)' : `x${preset}`}
+                </button>
+              ))}
+            </div>
+
+            {/* TVA + Quantité de lots */}
+            <div className="flex items-center justify-between gap-2 pt-1">
               <div className="flex gap-1.5">
                 {[5.5, 10, 20].map((taux) => {
                   const isSelected = tauxTva === taux;
@@ -310,22 +407,25 @@ export default function App() {
                 })}
               </div>
 
-              <div className="flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200/60">
-                <button
-                  type="button"
-                  onClick={() => setQuantite(Math.max(1, quantite - 1))}
-                  className="w-8 h-8 flex items-center justify-center rounded-lg bg-white text-slate-700 shadow-xs active:scale-90 transition"
-                >
-                  <Minus size={14} strokeWidth={2.5} />
-                </button>
-                <span className="w-9 text-center text-sm font-black tabular-nums">{quantite}</span>
-                <button
-                  type="button"
-                  onClick={() => setQuantite(quantite + 1)}
-                  className="w-8 h-8 flex items-center justify-center rounded-lg bg-white text-slate-700 shadow-xs active:scale-90 transition"
-                >
-                  <Plus size={14} strokeWidth={2.5} />
-                </button>
+              <div className="flex items-center gap-1.5">
+                <span className="text-[11px] font-bold text-slate-400">Qté :</span>
+                <div className="flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200/60">
+                  <button
+                    type="button"
+                    onClick={() => setQuantite(Math.max(1, quantite - 1))}
+                    className="w-7 h-7 flex items-center justify-center rounded-lg bg-white text-slate-700 shadow-xs active:scale-90 transition"
+                  >
+                    <Minus size={13} strokeWidth={2.5} />
+                  </button>
+                  <span className="w-8 text-center text-sm font-black tabular-nums">{quantite}</span>
+                  <button
+                    type="button"
+                    onClick={() => setQuantite(quantite + 1)}
+                    className="w-7 h-7 flex items-center justify-center rounded-lg bg-white text-slate-700 shadow-xs active:scale-90 transition"
+                  >
+                    <Plus size={13} strokeWidth={2.5} />
+                  </button>
+                </div>
               </div>
             </div>
 
@@ -334,14 +434,9 @@ export default function App() {
               className="w-full bg-indigo-600 hover:bg-indigo-700 active:scale-[0.98] text-white font-bold py-3.5 rounded-2xl shadow-lg shadow-indigo-600/20 transition-all text-sm flex items-center justify-center gap-2"
             >
               <span>Ajouter au chariot</span>
-              {prixSaisi && (
+              {apercuTTC && (
                 <span className="bg-white/20 px-2 py-0.5 rounded-lg text-xs font-extrabold tabular-nums">
-                  {(
-                    (estHT
-                      ? parseFloat(prixSaisi.replace(',', '.')) * (1 + tauxTva / 100)
-                      : parseFloat(prixSaisi.replace(',', '.'))) * quantite
-                  ).toFixed(2)}{' '}
-                  € TTC
+                  {apercuTTC} € TTC
                 </span>
               )}
             </button>
@@ -383,7 +478,7 @@ export default function App() {
               </div>
             </div>
 
-            {/* MINI FORMULAIRE D'AJOUT DE PRODUIT HABITUEL */}
+            {/* FORMULAIRE NOUVEAU PRODUIT HABITUEL (AVEC LOT) */}
             {ajoutFavoriOuvert && (
               <form
                 onSubmit={creerFavori}
@@ -400,7 +495,6 @@ export default function App() {
                   </button>
                 </div>
 
-                {/* Choix d'emoji */}
                 <div className="flex gap-1.5 overflow-x-auto pb-1">
                   {EMOJIS_DISPO.map((em) => (
                     <button
@@ -416,25 +510,45 @@ export default function App() {
                   ))}
                 </div>
 
-                <div className="grid grid-cols-5 gap-2">
-                  <input
-                    type="text"
-                    placeholder="Nom (ex: Fût Blonde)"
-                    value={favNom}
-                    onChange={(e) => setFavNom(e.target.value)}
-                    className="col-span-3 bg-white border border-indigo-200 rounded-xl px-3 py-2 text-xs font-medium focus:outline-none focus:border-indigo-500"
-                    required
-                  />
-                  <input
-                    type="number"
-                    step="0.01"
-                    inputMode="decimal"
-                    placeholder={favEstHT ? 'Prix HT €' : 'Prix TTC €'}
-                    value={favPrix}
-                    onChange={(e) => setFavPrix(e.target.value)}
-                    className="col-span-2 bg-white border border-indigo-200 rounded-xl px-3 py-2 text-xs font-black text-right focus:outline-none focus:border-indigo-500"
-                    required
-                  />
+                <input
+                  type="text"
+                  placeholder="Nom (ex: Kinder Bueno)"
+                  value={favNom}
+                  onChange={(e) => setFavNom(e.target.value)}
+                  className="w-full bg-white border border-indigo-200 rounded-xl px-3 py-2 text-xs font-medium focus:outline-none focus:border-indigo-500"
+                  required
+                />
+
+                <div className="grid grid-cols-2 gap-2">
+                  <div>
+                    <label className="block text-[10px] font-bold text-indigo-800/70 mb-0.5">
+                      Prix unité ({favEstHT ? 'HT' : 'TTC'})
+                    </label>
+                    <input
+                      type="number"
+                      step="0.01"
+                      inputMode="decimal"
+                      placeholder="0.77"
+                      value={favPrix}
+                      onChange={(e) => setFavPrix(e.target.value)}
+                      className="w-full bg-white border border-indigo-200 rounded-xl px-3 py-2 text-xs font-black text-right focus:outline-none focus:border-indigo-500"
+                      required
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[10px] font-bold text-indigo-800/70 mb-0.5">
+                      Unités par lot
+                    </label>
+                    <input
+                      type="number"
+                      min="1"
+                      inputMode="numeric"
+                      placeholder="30"
+                      value={favLot}
+                      onChange={(e) => setFavLot(e.target.value)}
+                      className="w-full bg-white border border-indigo-200 rounded-xl px-3 py-2 text-xs font-black text-right focus:outline-none focus:border-indigo-500"
+                    />
+                  </div>
                 </div>
 
                 <div className="flex items-center justify-between gap-2">
@@ -483,7 +597,8 @@ export default function App() {
             {/* GRILLE DES PRODUITS HABITUELS */}
             <div className="grid grid-cols-3 gap-2.5">
               {produitsRapides.map((prod) => {
-                const ttc = prod.prixHT * (1 + prod.tva / 100);
+                const lot = prod.lot || 1;
+                const ttcLot = prod.prixHT * (1 + prod.tva / 100) * lot;
                 return (
                   <div key={prod.id} className="relative">
                     {modeEditionFavoris && (
@@ -495,6 +610,14 @@ export default function App() {
                         <X size={13} strokeWidth={3} />
                       </button>
                     )}
+
+                    {/* Badge taille du lot en haut à gauche */}
+                    {lot > 1 && !modeEditionFavoris && (
+                      <span className="absolute top-2 left-2 bg-indigo-100 text-indigo-700 text-[9px] font-black px-1.5 py-0.5 rounded-md">
+                        x{lot}
+                      </span>
+                    )}
+
                     <button
                       type="button"
                       onClick={() => ajouterRapide(prod)}
@@ -508,9 +631,9 @@ export default function App() {
                         {prod.emoji}
                       </div>
                       <span className="text-xs font-bold text-slate-700 line-clamp-1">{prod.nom}</span>
-                      <span className="text-xs font-black text-indigo-600 mt-1 tabular-nums">{ttc.toFixed(2)} €</span>
+                      <span className="text-xs font-black text-indigo-600 mt-1 tabular-nums">{ttcLot.toFixed(2)} €</span>
                       <span className="text-[10px] font-medium text-slate-400 tabular-nums">
-                        {prod.prixHT.toFixed(2)}€ HT
+                        {lot > 1 ? `${prod.prixHT.toFixed(2)}€ × ${lot}` : `${prod.prixHT.toFixed(2)}€ HT`}
                       </span>
                     </button>
                   </div>
@@ -553,6 +676,10 @@ export default function App() {
                   const estDejaFavori = produitsRapides.some(
                     (p) => p.nom.toLowerCase() === item.nom.toLowerCase()
                   );
+                  const lot = item.lot || 1;
+                  const unitHT = item.prixUnitaireHT ?? item.prixHT;
+                  const lotTTC = item.prixLotTTC ?? item.prixTTC * lot;
+
                   return (
                     <div
                       key={item.id}
@@ -571,6 +698,11 @@ export default function App() {
                             <Star size={14} fill={estDejaFavori ? 'currentColor' : 'none'} />
                           </button>
                           <p className="font-bold text-sm text-slate-800 truncate">{item.nom}</p>
+                          {lot > 1 && (
+                            <span className="text-[10px] font-black px-1.5 py-0.5 rounded-md bg-indigo-50 text-indigo-700 border border-indigo-200 shrink-0">
+                              Lot ×{lot}
+                            </span>
+                          )}
                           <span
                             className={`text-[10px] font-extrabold px-1.5 py-0.5 rounded-md border shrink-0 ${
                               TVA_STYLES[item.tva]?.badge || 'bg-slate-100 text-slate-600'
@@ -580,8 +712,9 @@ export default function App() {
                           </span>
                         </div>
                         <p className="text-xs text-slate-400 mt-0.5 tabular-nums pl-5">
-                          {item.prixHT.toFixed(2)}€ HT •{' '}
-                          <span className="font-semibold text-slate-600">{item.prixTTC.toFixed(2)}€ TTC/u</span>
+                          {lot > 1
+                            ? `${unitHT.toFixed(2)}€ HT × ${lot} → ${lotTTC.toFixed(2)}€ TTC/lot`
+                            : `${unitHT.toFixed(2)}€ HT • ${lotTTC.toFixed(2)}€ TTC/u`}
                         </p>
                       </div>
 
@@ -602,7 +735,7 @@ export default function App() {
                           </button>
                         </div>
                         <span className="font-black text-sm w-16 text-right tabular-nums text-slate-900">
-                          {(item.prixTTC * item.qte).toFixed(2)} €
+                          {(lotTTC * item.qte).toFixed(2)} €
                         </span>
                       </div>
                     </div>
