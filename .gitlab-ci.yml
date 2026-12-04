@@ -7,7 +7,12 @@ build_apk:
   stage: build
   rules:
     - if: $CI_COMMIT_BRANCH == "main" || $CI_COMMIT_BRANCH == "master"
+  before_script:
+    - sudo npm install -g n
+    - sudo n 22
+    - hash -r
   script:
+    - node -v
     - npm install
     - npm run build
     - npx cap sync android
