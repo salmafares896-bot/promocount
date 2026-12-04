@@ -1,17 +1,22 @@
 @import "tailwindcss";
 
 @layer base {
-  /* Typographie moderne et rendu net sur mobile */
   body {
-    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-    -webkit-font-smoothing: antialiased;
-    -moz-osx-font-smoothing: grayscale;
-    background-color: #f1f5f9;
-    overscroll-behavior-y: none; /* Évite le rebond élastique sur iPhone/Android */
-    -webkit-tap-highlight-color: transparent; /* Enlève le flash bleu au clic sur mobile */
+    font-family: 'Quicksand', sans-serif;
+    color: #5c3a6e;
+    /* Fond damier pastel rose & lavande inspiré de tes visuels rétro */
+    background-color: #fff0f6;
+    background-image: 
+      linear-gradient(45deg, #ffe3ee 25%, transparent 25%), 
+      linear-gradient(-45deg, #ffe3ee 25%, transparent 25%), 
+      linear-gradient(45deg, transparent 75%, #ffe3ee 75%), 
+      linear-gradient(-45deg, transparent 75%, #ffe3ee 75%);
+    background-size: 28px 28px;
+    background-position: 0 0, 0 14px, 14px -14px, -14px 0;
+    overscroll-behavior-y: none;
+    -webkit-tap-highlight-color: transparent;
   }
 
-  /* Supprime les flèches haut/bas dans les champs de prix (input number) */
   input[type="number"]::-webkit-inner-spin-button,
   input[type="number"]::-webkit-outer-spin-button {
     -webkit-appearance: none;
@@ -22,33 +27,68 @@
   }
 }
 
-/* Animation d'apparition fluide quand tu ajoutes un article au chariot */
-@keyframes slideIn {
+/* Police Pixel Art pour les titres, compteurs et boutons rétro */
+.font-pixel {
+  font-family: 'Silkscreen', monospace;
+  letter-spacing: -0.03em;
+}
+
+/* Fenêtre rétro façon Windows 98 / Needy Streamer Overload */
+.kawaii-window {
+  background: #fff9fc;
+  border: 3px solid #f472b6;
+  border-radius: 16px;
+  box-shadow: 4px 4px 0px #f9a8d4;
+  overflow: hidden;
+}
+
+/* Barre de titre de fenêtre avec dégradé lavande -> rose */
+.kawaii-titlebar {
+  background: linear-gradient(90deg, #c4b5fd 0%, #f9a8d4 100%);
+  border-bottom: 3px solid #f472b6;
+  padding: 6px 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+/* Boutons rétro tactiles avec effet d'enfoncement au clic */
+.kawaii-btn {
+  border: 2.5px solid #ec4899;
+  box-shadow: 3px 3px 0px #f472b6;
+  transition: transform 0.08s ease, box-shadow 0.08s ease;
+}
+
+.kawaii-btn:active {
+  transform: translate(2px, 2px);
+  box-shadow: 1px 1px 0px #f472b6;
+}
+
+/* Cartes produits habituels style icônes de bureau pixel */
+.kawaii-card {
+  background: #ffffff;
+  border: 2.5px solid #d8b4fe;
+  border-radius: 14px;
+  box-shadow: 3px 3px 0px #e9d5ff;
+  transition: all 0.1s ease;
+}
+
+.kawaii-card:active {
+  transform: translate(2px, 2px);
+  box-shadow: 1px 1px 0px #e9d5ff;
+}
+
+@keyframes popIn {
   from {
     opacity: 0;
-    transform: translateY(-8px) scale(0.98);
+    transform: scale(0.95) translateY(-6px);
   }
   to {
     opacity: 1;
-    transform: translateY(0) scale(1);
+    transform: scale(1) translateY(0);
   }
 }
 
 .animate-item {
-  animation: slideIn 0.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-}
-
-/* Scrollbar ultra-discrète sur ordinateur */
-::-webkit-scrollbar {
-  width: 5px;
-}
-::-webkit-scrollbar-track {
-  background: transparent;
-}
-::-webkit-scrollbar-thumb {
-  background: #cbd5e1;
-  border-radius: 9999px;
-}
-::-webkit-scrollbar-thumb:hover {
-  background: #94a3b8;
+  animation: popIn 0.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }

@@ -5,17 +5,14 @@ import {
   Minus,
   Trash2,
   RotateCcw,
-  Calculator,
-  Sparkles,
-  Receipt,
   Star,
   Pencil,
   X,
   Check,
   Package,
+  Heart,
 } from 'lucide-react';
 
-// Liste initiale par défaut (avec exemple de lots grossiste)
 const PRODUITS_DEFAUT = [
   { id: 'p1', nom: 'Kinder Bueno', prixHT: 0.77, lot: 30, tva: 5.5, emoji: '🍫' },
   { id: 'p2', nom: 'Pack Sodas', prixHT: 0.35, lot: 24, tva: 5.5, emoji: '🥤' },
@@ -25,12 +22,12 @@ const PRODUITS_DEFAUT = [
   { id: 'p6', nom: 'Sacs Poubelle', prixHT: 7.50, lot: 1, tva: 20, emoji: '🗑️' },
 ];
 
-const EMOJIS_DISPO = ['🍫', '🥤', '💧', '🍺', '🍷', '🧃', '☕', '🥨', '🍕', '🍬', '🥛', '🍽️', '🗑️', '🧊', '📦'];
+const EMOJIS_DISPO = ['🍫', '🥤', '💧', '🍺', '🍷', '🧃', '☕', '🥨', '🍕', '🍬', '🥛', '🍽️', '🗑️', '🧊', '🎀'];
 
 const TVA_STYLES = {
-  5.5: { badge: 'bg-emerald-500/15 text-emerald-700 border-emerald-200', active: 'bg-emerald-600 text-white border-emerald-600 shadow-emerald-200' },
-  10: { badge: 'bg-amber-500/15 text-amber-700 border-amber-200', active: 'bg-amber-500 text-white border-amber-500 shadow-amber-200' },
-  20: { badge: 'bg-violet-500/15 text-violet-700 border-violet-200', active: 'bg-violet-600 text-white border-violet-600 shadow-violet-200' },
+  5.5: { badge: 'bg-emerald-100 text-emerald-700 border-emerald-300', active: 'bg-emerald-400 text-white border-emerald-600' },
+  10: { badge: 'bg-amber-100 text-amber-700 border-amber-300', active: 'bg-amber-400 text-white border-amber-600' },
+  20: { badge: 'bg-purple-100 text-purple-700 border-purple-300', active: 'bg-purple-500 text-white border-purple-700' },
 };
 
 export default function App() {
@@ -46,17 +43,15 @@ export default function App() {
     return saved ? JSON.parse(saved) : PRODUITS_DEFAUT;
   });
 
-  // Taxe Promocash : 3 € HT + 20 % de TVA (= 3.60 € TTC)
   const [taxePromoActif, setTaxePromoActif] = useState(() => {
     const saved = localStorage.getItem('bde_taxe_promo_actif_v2');
     return saved !== null ? JSON.parse(saved) : true;
   });
   const [taxePromoHT, setTaxePromoHT] = useState(() => {
     const saved = localStorage.getItem('bde_taxe_promo_ht_v2');
-    return saved !== null ? Number(saved) : 3; // 3 € HT par défaut
+    return saved !== null ? Number(saved) : 3;
   });
 
-  // États saisie rayon
   const [nomArticle, setNomArticle] = useState('');
   const [prixSaisi, setPrixSaisi] = useState('');
   const [tailleLot, setTailleLot] = useState(1);
@@ -64,7 +59,6 @@ export default function App() {
   const [tauxTva, setTauxTva] = useState(5.5);
   const [quantite, setQuantite] = useState(1);
 
-  // États gestion des produits habituels
   const [modeEditionFavoris, setModeEditionFavoris] = useState(false);
   const [ajoutFavoriOuvert, setAjoutFavoriOuvert] = useState(false);
   const [favNom, setFavNom] = useState('');
@@ -95,7 +89,7 @@ export default function App() {
     const lot = Math.max(1, parseInt(tailleLot, 10) || 1);
     if (!valeur || valeur <= 0) return;
 
-    const nom = nomArticle.trim() || (lot > 1 ? `Lot x${lot} (TVA ${tauxTva}%)` : `Article TVA ${tauxTva}%`);
+    const nom = nomArticle.trim() || (lot > 1 ? `Lot x${lot} (${tauxTva}%)` : `Article ${tauxTva}%`);
     const prixUnitaireHT = estHT ? valeur : valeur / (1 + tauxTva / 100);
     const prixUnitaireTTC = estHT ? valeur * (1 + tauxTva / 100) : valeur;
 
@@ -183,7 +177,7 @@ export default function App() {
         prixHT: item.prixUnitaireHT ?? item.prixHT,
         lot: item.lot || 1,
         tva: item.tva,
-        emoji: '⭐',
+        emoji: '🎀',
       },
     ]);
   };
@@ -192,7 +186,6 @@ export default function App() {
     setProduitsRapides((prev) => prev.filter((p) => p.id !== id));
   };
 
-  // Calculs globaux des articles
   const articlesHT = panier.reduce((acc, item) => {
     const lotHT = item.prixLotHT ?? item.prixHT * (item.lot || 1);
     return acc + lotHT * item.qte;
@@ -203,7 +196,6 @@ export default function App() {
     return acc + lotTTC * item.qte;
   }, 0);
 
-  // Taxe Promocash : 3 € HT + 20% TVA (= 3.60 € TTC) appliquée dès qu'il y a au moins 1 article
   const fraisPromoHT = taxePromoActif && panier.length > 0 ? taxePromoHT : 0;
   const fraisPromoTTC = fraisPromoHT * 1.20;
 
@@ -214,7 +206,6 @@ export default function App() {
   const resteBudget = budget - totalFinalTTC;
   const pourcentageUtilise = budget > 0 ? Math.min(100, Math.max(0, (totalFinalTTC / budget) * 100)) : 100;
 
-  // Aperçu du prix de l'article en cours de saisie
   const calculApercuBouton = () => {
     const val = parseFloat(prixSaisi.replace(',', '.'));
     if (!val || val <= 0) return null;
@@ -226,111 +217,128 @@ export default function App() {
   const apercuTTC = calculApercuBouton();
 
   return (
-    <div className="min-h-screen bg-slate-100/90 text-slate-800 font-sans pb-24 selection:bg-indigo-100">
-      <div className="max-w-md mx-auto min-h-screen bg-slate-50 shadow-2xl shadow-slate-200/80 border-x border-slate-200/60">
+    <div className="min-h-screen pb-24 selection:bg-pink-200">
+      <div className="max-w-md mx-auto min-h-screen px-3 pt-3 space-y-5">
         
-        {/* HEADER / CARTE BUDGET PREMIUM */}
-        <div className="sticky top-0 z-20 p-3 bg-slate-50/85 backdrop-blur-md">
-          <div
-            className={`rounded-3xl p-5 text-white shadow-xl transition-all duration-500 ${
-              resteBudget >= 0
-                ? 'bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 shadow-indigo-950/20'
-                : 'bg-gradient-to-br from-rose-600 via-red-600 to-rose-700 shadow-red-600/30'
-            }`}
-          >
+        {/* FENÊTRE 1 : BUDGET & COMPTEUR FAÇON CONSOLE RÉTRO */}
+        <div className="sticky top-2 z-20 kawaii-window">
+          {/* Barre de titre façon OS Y2K */}
+          <div className="kawaii-titlebar">
+            <div className="flex items-center gap-2">
+              <span className="text-base">🩷</span>
+              <span className="font-pixel text-xs font-bold text-purple-950 tracking-wide">
+                PROMOCOUNT.EXE
+              </span>
+            </div>
+            <div className="flex items-center gap-1">
+              <span className="w-5 h-5 rounded bg-white/80 border-2 border-pink-400 flex items-center justify-center text-[10px] font-bold text-pink-600">_</span>
+              <span className="w-5 h-5 rounded bg-white/80 border-2 border-pink-400 flex items-center justify-center text-[10px] font-bold text-pink-600">♡</span>
+              <span className="w-5 h-5 rounded bg-pink-500 border-2 border-pink-700 flex items-center justify-center text-[10px] font-bold text-white">×</span>
+            </div>
+          </div>
+
+          {/* Contenu de la fenêtre Budget */}
+          <div className={`p-4 transition-colors ${resteBudget >= 0 ? 'bg-[#fff9fc]' : 'bg-rose-100'}`}>
             <div className="flex justify-between items-center mb-3">
-              <div className="flex items-center gap-2">
-                <div className="w-7 h-7 rounded-xl bg-indigo-500/20 border border-indigo-400/30 flex items-center justify-center">
-                  <Sparkles size={15} className="text-indigo-300" />
-                </div>
-                <span className="font-black tracking-tight text-lg bg-gradient-to-r from-white to-indigo-200 bg-clip-text text-transparent">
-                  PromoCount
-                </span>
+              {/* Cœurs de vie façon jeu rétro */}
+              <div className="flex items-center gap-1">
+                {[0.25, 0.5, 0.75, 1].map((seuil, idx) => {
+                  const ratioRestant = budget > 0 ? resteBudget / budget : 0;
+                  const actif = ratioRestant >= (1 - seuil);
+                  return (
+                    <Heart
+                      key={idx}
+                      size={16}
+                      className={actif ? 'text-pink-500 fill-pink-500' : 'text-pink-200 fill-pink-100'}
+                    />
+                  );
+                })}
+                <span className="font-pixel text-[10px] text-purple-700 ml-1">HP</span>
               </div>
 
-              <label className="flex items-center gap-1.5 bg-white/10 hover:bg-white/15 transition px-3 py-1.5 rounded-xl border border-white/10 cursor-text">
-                <span className="text-[11px] uppercase tracking-wider text-indigo-200 font-semibold">Budget</span>
+              <label className="flex items-center gap-1.5 bg-purple-100/80 border-2 border-purple-300 px-2.5 py-1 rounded-xl cursor-text">
+                <span className="font-pixel text-[10px] text-purple-800">BUDGET:</span>
                 <input
                   type="number"
                   value={budget}
                   onChange={(e) => setBudget(Number(e.target.value))}
-                  className="w-14 bg-transparent text-right font-extrabold text-sm text-white focus:outline-none"
+                  className="w-14 bg-transparent text-right font-pixel font-bold text-xs text-pink-600 focus:outline-none"
                 />
-                <span className="text-xs font-bold text-indigo-300">€</span>
+                <span className="font-pixel text-xs text-purple-800">€</span>
               </label>
             </div>
 
             <div className="flex justify-between items-end mb-3">
               <div>
-                <p className="text-xs font-medium text-indigo-200/80 mb-0.5">
-                  {resteBudget >= 0 ? 'Reste disponible' : 'Dépassement budget !'}
+                <p className="font-pixel text-[10px] text-purple-600 mb-1">
+                  {resteBudget >= 0 ? '★ RESTE DISPO :' : '⚠ GAME OVER BUDGET !'}
                 </p>
-                <p className="text-4xl font-black tracking-tight tabular-nums">
-                  {resteBudget.toFixed(2)} <span className="text-xl font-bold opacity-80">€</span>
+                <p className={`font-pixel text-3xl font-bold tabular-nums ${resteBudget >= 0 ? 'text-pink-600' : 'text-red-600'}`}>
+                  {resteBudget.toFixed(2)}€
                 </p>
               </div>
 
-              <div className="text-right space-y-0.5 bg-black/25 px-3 py-2 rounded-2xl border border-white/5">
-                <div className="flex justify-end gap-2 text-[11px] text-slate-300">
+              <div className="text-right space-y-0.5 bg-purple-50 px-3 py-2 rounded-xl border-2 border-purple-200">
+                <div className="flex justify-end gap-2 text-[11px] font-bold text-purple-700">
                   <span>HT</span>
-                  <span className="font-semibold text-white tabular-nums">{totalFinalHT.toFixed(2)} €</span>
+                  <span className="tabular-nums">{totalFinalHT.toFixed(2)}€</span>
                 </div>
-                <div className="flex justify-end gap-2 text-[11px] text-slate-300">
+                <div className="flex justify-end gap-2 text-[11px] font-bold text-pink-500">
                   <span>TVA</span>
-                  <span className="font-semibold text-amber-300 tabular-nums">+{totalFinalTVA.toFixed(2)} €</span>
+                  <span className="tabular-nums">+{totalFinalTVA.toFixed(2)}€</span>
                 </div>
-                <div className="border-t border-white/10 pt-1 flex justify-end gap-2 text-xs font-extrabold text-emerald-400">
-                  <span>Total TTC</span>
-                  <span className="tabular-nums">{totalFinalTTC.toFixed(2)} €</span>
+                <div className="border-t-2 border-dashed border-purple-200 pt-1 flex justify-end gap-2 text-xs font-extrabold text-purple-950">
+                  <span>TTC</span>
+                  <span className="tabular-nums">{totalFinalTTC.toFixed(2)}€</span>
                 </div>
               </div>
             </div>
 
-            {/* BARRE TAXE PROMOCASH (3 € HT + 20% TVA = 3.60 € TTC) */}
-            <div className="flex items-center justify-between bg-white/10 rounded-xl px-2.5 py-1.5 mb-3 border border-white/10 text-xs">
+            {/* Taxe Promocash (3€ HT + 20% = 3.60€) */}
+            <div className="flex items-center justify-between bg-pink-50 rounded-xl px-2.5 py-1.5 mb-3 border-2 border-pink-200 text-xs">
               <button
                 type="button"
                 onClick={() => setTaxePromoActif(!taxePromoActif)}
                 className="flex items-center gap-2 font-bold text-left"
               >
                 <span
-                  className={`w-7 h-4 rounded-full p-0.5 transition-colors flex items-center ${
-                    taxePromoActif ? 'bg-emerald-400 justify-end' : 'bg-white/20 justify-start'
+                  className={`w-8 h-4 rounded-full border-2 border-pink-400 p-0.5 transition-colors flex items-center ${
+                    taxePromoActif ? 'bg-pink-400 justify-end' : 'bg-white justify-start'
                   }`}
                 >
-                  <span className="w-3 h-3 rounded-full bg-slate-900 block" />
+                  <span className="w-2.5 h-2.5 rounded-full bg-white block" />
                 </span>
-                <span className={taxePromoActif ? 'text-white' : 'text-slate-400'}>
+                <span className={taxePromoActif ? 'text-purple-900 font-bold' : 'text-purple-400'}>
                   Taxe Promocash
                 </span>
               </button>
 
               {taxePromoActif && (
-                <div className="flex items-center gap-1.5 tabular-nums">
+                <div className="flex items-center gap-1 tabular-nums">
                   <input
                     type="number"
                     step="0.5"
                     value={taxePromoHT}
                     onChange={(e) => setTaxePromoHT(Math.max(0, Number(e.target.value)))}
-                    className="w-10 bg-black/30 rounded-lg px-1.5 py-0.5 text-right font-extrabold text-white focus:outline-none"
+                    className="w-9 bg-white border border-pink-300 rounded-lg px-1 py-0.5 text-right font-bold text-pink-600 focus:outline-none"
                   />
-                  <span className="text-[11px] text-indigo-200">
-                    € HT <span className="text-white/60">+20%</span> ={' '}
-                    <strong className="text-emerald-300">{(taxePromoHT * 1.2).toFixed(2)} €</strong>
+                  <span className="text-[11px] font-bold text-purple-700">
+                    € HT <span className="text-pink-400">+20%</span> ={' '}
+                    <strong className="text-pink-600">{(taxePromoHT * 1.2).toFixed(2)}€</strong>
                   </span>
                 </div>
               )}
             </div>
 
-            {/* Barre de progression du budget */}
-            <div className="w-full h-2 bg-black/30 rounded-full overflow-hidden p-0.5">
+            {/* Barre de progression Pixel */}
+            <div className="w-full h-3.5 bg-white border-2 border-pink-400 rounded-full overflow-hidden p-0.5">
               <div
                 className={`h-full rounded-full transition-all duration-500 ${
                   resteBudget < 0
-                    ? 'bg-white'
+                    ? 'bg-red-500'
                     : pourcentageUtilise > 80
                     ? 'bg-amber-400'
-                    : 'bg-gradient-to-r from-indigo-400 to-emerald-400'
+                    : 'bg-gradient-to-r from-purple-400 via-pink-400 to-pink-500'
                 }`}
                 style={{ width: `${pourcentageUtilise}%` }}
               />
@@ -338,51 +346,45 @@ export default function App() {
           </div>
         </div>
 
-        <div className="px-4 space-y-6 mt-2">
-          {/* SECTION 1 : CALCULATEUR EN RAYON */}
-          <form
-            onSubmit={handleAjoutManuel}
-            className="bg-white p-4 rounded-3xl shadow-sm border border-slate-200/80 space-y-3.5"
-          >
-            <div className="flex items-center justify-between">
-              <h2 className="font-bold text-xs uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
-                <Calculator size={14} className="text-indigo-600" /> Saisie rayon
-              </h2>
-
-              <div className="flex bg-slate-100 p-1 rounded-xl text-xs font-bold">
-                <button
-                  type="button"
-                  onClick={() => setEstHT(true)}
-                  className={`px-3 py-1 rounded-lg transition-all ${
-                    estHT ? 'bg-white text-indigo-600 shadow-sm' : 'text-slate-500 hover:text-slate-700'
-                  }`}
-                >
-                  Prix HT
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setEstHT(false)}
-                  className={`px-3 py-1 rounded-lg transition-all ${
-                    !estHT ? 'bg-white text-indigo-600 shadow-sm' : 'text-slate-500 hover:text-slate-700'
-                  }`}
-                >
-                  Prix TTC
-                </button>
-              </div>
+        {/* FENÊTRE 2 : SAISIE EN RAYON */}
+        <form onSubmit={handleAjoutManuel} className="kawaii-window">
+          <div className="kawaii-titlebar">
+            <span className="font-pixel text-[11px] font-bold text-purple-950">✦ AJOUTER ARTICLE</span>
+            <div className="flex bg-white/80 p-0.5 rounded-lg border-2 border-pink-400 text-[10px] font-pixel">
+              <button
+                type="button"
+                onClick={() => setEstHT(true)}
+                className={`px-2 py-0.5 rounded transition ${
+                  estHT ? 'bg-pink-500 text-white' : 'text-purple-700'
+                }`}
+              >
+                HT
+              </button>
+              <button
+                type="button"
+                onClick={() => setEstHT(false)}
+                className={`px-2 py-0.5 rounded transition ${
+                  !estHT ? 'bg-pink-500 text-white' : 'text-purple-700'
+                }`}
+              >
+                TTC
+              </button>
             </div>
+          </div>
 
+          <div className="p-4 space-y-3">
             <input
               type="text"
-              placeholder="Nom du produit (ex: Kinder Bueno)"
+              placeholder="Nom du produit (ex: Kinder Bueno) ♡"
               value={nomArticle}
               onChange={(e) => setNomArticle(e.target.value)}
-              className="w-full bg-slate-50 border border-slate-200 focus:border-indigo-500 focus:bg-white focus:outline-none rounded-2xl px-3.5 py-2.5 text-sm transition"
+              className="w-full bg-white border-2 border-purple-200 focus:border-pink-400 focus:outline-none rounded-xl px-3.5 py-2.5 text-sm font-bold text-purple-900 placeholder:text-purple-300"
             />
 
             <div className="grid grid-cols-2 gap-2.5">
               <div>
-                <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1 px-1">
-                  Prix unité ({estHT ? 'HT' : 'TTC'})
+                <label className="block font-pixel text-[9px] text-purple-600 mb-1 px-1">
+                  PRIX UNITÉ ({estHT ? 'HT' : 'TTC'})
                 </label>
                 <div className="relative">
                   <input
@@ -392,50 +394,52 @@ export default function App() {
                     placeholder="0.77"
                     value={prixSaisi}
                     onChange={(e) => setPrixSaisi(e.target.value)}
-                    className="w-full bg-slate-50 border border-slate-200 focus:border-indigo-500 focus:bg-white focus:outline-none rounded-2xl pl-3 pr-7 py-2.5 text-base font-black text-right tabular-nums transition"
+                    className="w-full bg-white border-2 border-purple-200 focus:border-pink-400 focus:outline-none rounded-xl pl-3 pr-7 py-2 text-base font-pixel font-bold text-right text-pink-600 tabular-nums"
                     required
                   />
-                  <span className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 font-bold text-sm">€</span>
+                  <span className="absolute right-3 top-1/2 -translate-y-1/2 text-purple-400 font-pixel text-xs">€</span>
                 </div>
               </div>
 
               <div>
-                <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1 px-1">
-                  Vendu par lot de
+                <label className="block font-pixel text-[9px] text-purple-600 mb-1 px-1">
+                  LOT DE (UNITÉS)
                 </label>
                 <div className="relative">
-                  <Package size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-indigo-500" />
+                  <Package size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-pink-500" />
                   <input
                     type="number"
                     min="1"
                     inputMode="numeric"
                     value={tailleLot}
                     onChange={(e) => setTailleLot(e.target.value)}
-                    className="w-full bg-indigo-50/50 border border-indigo-200/80 focus:border-indigo-500 focus:bg-white focus:outline-none rounded-2xl pl-8 pr-8 py-2.5 text-base font-black text-right text-indigo-900 tabular-nums transition"
+                    className="w-full bg-purple-50 border-2 border-purple-200 focus:border-pink-400 focus:outline-none rounded-xl pl-8 pr-7 py-2 text-base font-pixel font-bold text-right text-purple-900 tabular-nums"
                   />
-                  <span className="absolute right-3 top-1/2 -translate-y-1/2 text-indigo-400 font-bold text-xs">u.</span>
+                  <span className="absolute right-2.5 top-1/2 -translate-y-1/2 text-purple-400 font-bold text-xs">u</span>
                 </div>
               </div>
             </div>
 
+            {/* Raccourcis de lots */}
             <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
-              <span className="text-[10px] font-bold text-slate-400 shrink-0">Lots :</span>
+              <span className="font-pixel text-[9px] text-purple-500 shrink-0">LOTS:</span>
               {[1, 6, 12, 24, 30, 50].map((preset) => (
                 <button
                   key={preset}
                   type="button"
                   onClick={() => setTailleLot(preset)}
-                  className={`px-2 py-0.5 rounded-lg text-[11px] font-bold border transition ${
+                  className={`px-2 py-0.5 rounded-lg text-[11px] font-bold border-2 transition ${
                     Number(tailleLot) === preset
-                      ? 'bg-indigo-600 text-white border-indigo-600'
-                      : 'bg-slate-50 text-slate-500 border-slate-200 hover:bg-slate-100'
+                      ? 'bg-purple-500 text-white border-purple-700'
+                      : 'bg-white text-purple-600 border-purple-200 hover:border-pink-300'
                   }`}
                 >
-                  {preset === 1 ? 'À l’unité (1)' : `x${preset}`}
+                  {preset === 1 ? 'x1' : `x${preset}`}
                 </button>
               ))}
             </div>
 
+            {/* TVA + Quantité */}
             <div className="flex items-center justify-between gap-2 pt-1">
               <div className="flex gap-1.5">
                 {[5.5, 10, 20].map((taux) => {
@@ -445,10 +449,10 @@ export default function App() {
                       key={taux}
                       type="button"
                       onClick={() => setTauxTva(taux)}
-                      className={`px-3 py-2 rounded-xl text-xs font-extrabold border transition-all ${
+                      className={`px-2.5 py-1.5 rounded-xl text-xs font-extrabold border-2 transition ${
                         isSelected
-                          ? `${TVA_STYLES[taux].active} shadow-sm scale-105`
-                          : 'bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100'
+                          ? TVA_STYLES[taux].active
+                          : 'bg-white border-purple-200 text-purple-700 hover:border-pink-300'
                       }`}
                     >
                       {taux}%
@@ -458,22 +462,24 @@ export default function App() {
               </div>
 
               <div className="flex items-center gap-1.5">
-                <span className="text-[11px] font-bold text-slate-400">Qté :</span>
-                <div className="flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200/60">
+                <span className="font-pixel text-[9px] text-purple-600">QTÉ:</span>
+                <div className="flex items-center bg-pink-100 p-1 rounded-xl border-2 border-pink-300">
                   <button
                     type="button"
                     onClick={() => setQuantite(Math.max(1, quantite - 1))}
-                    className="w-7 h-7 flex items-center justify-center rounded-lg bg-white text-slate-700 shadow-xs active:scale-90 transition"
+                    className="w-7 h-7 flex items-center justify-center rounded-lg bg-white text-pink-600 border border-pink-300 active:scale-90 transition"
                   >
-                    <Minus size={13} strokeWidth={2.5} />
+                    <Minus size={13} strokeWidth={3} />
                   </button>
-                  <span className="w-8 text-center text-sm font-black tabular-nums">{quantite}</span>
+                  <span className="w-7 text-center font-pixel text-xs font-bold text-purple-900 tabular-nums">
+                    {quantite}
+                  </span>
                   <button
                     type="button"
                     onClick={() => setQuantite(quantite + 1)}
-                    className="w-7 h-7 flex items-center justify-center rounded-lg bg-white text-slate-700 shadow-xs active:scale-90 transition"
+                    className="w-7 h-7 flex items-center justify-center rounded-lg bg-white text-pink-600 border border-pink-300 active:scale-90 transition"
                   >
-                    <Plus size={13} strokeWidth={2.5} />
+                    <Plus size={13} strokeWidth={3} />
                   </button>
                 </div>
               </div>
@@ -481,64 +487,66 @@ export default function App() {
 
             <button
               type="submit"
-              className="w-full bg-indigo-600 hover:bg-indigo-700 active:scale-[0.98] text-white font-bold py-3.5 rounded-2xl shadow-lg shadow-indigo-600/20 transition-all text-sm flex items-center justify-center gap-2"
+              className="kawaii-btn w-full bg-gradient-to-r from-pink-400 to-pink-500 text-white font-pixel text-xs font-bold py-3.5 rounded-2xl flex items-center justify-center gap-2"
             >
-              <span>Ajouter au chariot</span>
+              <span>▶ AJOUTER AU PANIER</span>
               {apercuTTC && (
-                <span className="bg-white/20 px-2 py-0.5 rounded-lg text-xs font-extrabold tabular-nums">
-                  {apercuTTC} € TTC
+                <span className="bg-white text-pink-600 px-2 py-0.5 rounded-lg text-[11px] font-bold tabular-nums">
+                  {apercuTTC}€
                 </span>
               )}
             </button>
-          </form>
+          </div>
+        </form>
 
-          {/* SECTION 2 : PRODUITS HABITUELS PERSONNALISABLES */}
-          <div>
-            <div className="flex justify-between items-center mb-2.5 px-1">
-              <h2 className="font-bold text-xs uppercase tracking-wider text-slate-400">
-                Produits habituels ({produitsRapides.length})
-              </h2>
-              <div className="flex items-center gap-1.5">
+        {/* FENÊTRE 3 : PRODUITS HABITUELS (ICÔNES BUREAU) */}
+        <div className="kawaii-window">
+          <div className="kawaii-titlebar">
+            <span className="font-pixel text-[11px] font-bold text-purple-950">
+              ♥ FAVORIS ({produitsRapides.length})
+            </span>
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => {
+                  setAjoutFavoriOuvert(!ajoutFavoriOuvert);
+                  setModeEditionFavoris(false);
+                }}
+                className="text-[11px] font-bold text-purple-900 bg-white border-2 border-pink-400 px-2 py-0.5 rounded-lg flex items-center gap-1 hover:bg-pink-50"
+              >
+                <Plus size={12} strokeWidth={3} /> Nouveau
+              </button>
+              {produitsRapides.length > 0 && (
                 <button
                   type="button"
                   onClick={() => {
-                    setAjoutFavoriOuvert(!ajoutFavoriOuvert);
-                    setModeEditionFavoris(false);
+                    setModeEditionFavoris(!modeEditionFavoris);
+                    setAjoutFavoriOuvert(false);
                   }}
-                  className="text-xs font-bold text-indigo-600 bg-indigo-50 hover:bg-indigo-100 px-2.5 py-1 rounded-lg flex items-center gap-1 transition"
+                  className={`text-[11px] font-bold px-2 py-0.5 rounded-lg border-2 flex items-center gap-1 ${
+                    modeEditionFavoris
+                      ? 'bg-pink-600 text-white border-pink-800'
+                      : 'bg-white text-purple-700 border-purple-300'
+                  }`}
                 >
-                  <Plus size={13} strokeWidth={2.5} /> Nouveau
+                  {modeEditionFavoris ? <><Check size={12} /> OK</> : <><Pencil size={11} /> Gérer</>}
                 </button>
-                {produitsRapides.length > 0 && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setModeEditionFavoris(!modeEditionFavoris);
-                      setAjoutFavoriOuvert(false);
-                    }}
-                    className={`text-xs font-bold px-2.5 py-1 rounded-lg flex items-center gap-1 transition ${
-                      modeEditionFavoris
-                        ? 'bg-slate-800 text-white'
-                        : 'text-slate-500 hover:bg-slate-200/70'
-                    }`}
-                  >
-                    {modeEditionFavoris ? <><Check size={13} /> OK</> : <><Pencil size={12} /> Gérer</>}
-                  </button>
-                )}
-              </div>
+              )}
             </div>
+          </div>
 
+          <div className="p-3.5">
             {ajoutFavoriOuvert && (
               <form
                 onSubmit={creerFavori}
-                className="animate-item bg-indigo-50/70 border border-indigo-200 p-3.5 rounded-2xl mb-3 space-y-3"
+                className="animate-item bg-pink-50 border-2 border-pink-300 p-3 rounded-2xl mb-3 space-y-2.5"
               >
                 <div className="flex justify-between items-center">
-                  <span className="text-xs font-extrabold text-indigo-900">Enregistrer un produit habituel</span>
+                  <span className="font-pixel text-[10px] text-pink-700">★ NOUVEAU FAVORI</span>
                   <button
                     type="button"
                     onClick={() => setAjoutFavoriOuvert(false)}
-                    className="text-slate-400 hover:text-slate-600"
+                    className="text-pink-500 hover:text-pink-700"
                   >
                     <X size={16} />
                   </button>
@@ -550,8 +558,8 @@ export default function App() {
                       key={em}
                       type="button"
                       onClick={() => setFavEmoji(em)}
-                      className={`w-8 h-8 rounded-xl flex items-center justify-center text-base shrink-0 transition ${
-                        favEmoji === em ? 'bg-indigo-600 shadow-sm scale-110' : 'bg-white border border-slate-200'
+                      className={`w-8 h-8 rounded-xl flex items-center justify-center text-base shrink-0 border-2 transition ${
+                        favEmoji === em ? 'bg-pink-400 border-pink-600 scale-110' : 'bg-white border-purple-200'
                       }`}
                     >
                       {em}
@@ -564,13 +572,13 @@ export default function App() {
                   placeholder="Nom (ex: Kinder Bueno)"
                   value={favNom}
                   onChange={(e) => setFavNom(e.target.value)}
-                  className="w-full bg-white border border-indigo-200 rounded-xl px-3 py-2 text-xs font-medium focus:outline-none focus:border-indigo-500"
+                  className="w-full bg-white border-2 border-purple-200 rounded-xl px-3 py-1.5 text-xs font-bold focus:outline-none focus:border-pink-400"
                   required
                 />
 
                 <div className="grid grid-cols-2 gap-2">
                   <div>
-                    <label className="block text-[10px] font-bold text-indigo-800/70 mb-0.5">
+                    <label className="block text-[10px] font-bold text-purple-800 mb-0.5">
                       Prix unité ({favEstHT ? 'HT' : 'TTC'})
                     </label>
                     <input
@@ -580,12 +588,12 @@ export default function App() {
                       placeholder="0.77"
                       value={favPrix}
                       onChange={(e) => setFavPrix(e.target.value)}
-                      className="w-full bg-white border border-indigo-200 rounded-xl px-3 py-2 text-xs font-black text-right focus:outline-none focus:border-indigo-500"
+                      className="w-full bg-white border-2 border-purple-200 rounded-xl px-3 py-1.5 text-xs font-pixel text-right text-pink-600 focus:outline-none"
                       required
                     />
                   </div>
                   <div>
-                    <label className="block text-[10px] font-bold text-indigo-800/70 mb-0.5">
+                    <label className="block text-[10px] font-bold text-purple-800 mb-0.5">
                       Unités par lot
                     </label>
                     <input
@@ -595,7 +603,7 @@ export default function App() {
                       placeholder="30"
                       value={favLot}
                       onChange={(e) => setFavLot(e.target.value)}
-                      className="w-full bg-white border border-indigo-200 rounded-xl px-3 py-2 text-xs font-black text-right focus:outline-none focus:border-indigo-500"
+                      className="w-full bg-white border-2 border-purple-200 rounded-xl px-3 py-1.5 text-xs font-pixel text-right text-purple-900 focus:outline-none"
                     />
                   </div>
                 </div>
@@ -607,8 +615,8 @@ export default function App() {
                         key={t}
                         type="button"
                         onClick={() => setFavTva(t)}
-                        className={`px-2 py-1 rounded-lg text-[11px] font-bold border ${
-                          favTva === t ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-white text-slate-600 border-slate-200'
+                        className={`px-2 py-1 rounded-lg text-[10px] font-bold border-2 ${
+                          favTva === t ? 'bg-purple-500 text-white border-purple-700' : 'bg-white text-purple-700 border-purple-200'
                         }`}
                       >
                         {t}%
@@ -616,18 +624,18 @@ export default function App() {
                     ))}
                   </div>
 
-                  <div className="flex bg-white p-0.5 rounded-lg border border-indigo-200 text-[11px] font-bold">
+                  <div className="flex bg-white p-0.5 rounded-lg border-2 border-pink-300 text-[10px] font-pixel">
                     <button
                       type="button"
                       onClick={() => setFavEstHT(true)}
-                      className={`px-2 py-0.5 rounded-md ${favEstHT ? 'bg-indigo-600 text-white' : 'text-slate-500'}`}
+                      className={`px-2 py-0.5 rounded ${favEstHT ? 'bg-pink-500 text-white' : 'text-purple-700'}`}
                     >
                       HT
                     </button>
                     <button
                       type="button"
                       onClick={() => setFavEstHT(false)}
-                      className={`px-2 py-0.5 rounded-md ${!favEstHT ? 'bg-indigo-600 text-white' : 'text-slate-500'}`}
+                      className={`px-2 py-0.5 rounded ${!favEstHT ? 'bg-pink-500 text-white' : 'text-purple-700'}`}
                     >
                       TTC
                     </button>
@@ -635,9 +643,9 @@ export default function App() {
 
                   <button
                     type="submit"
-                    className="bg-indigo-600 text-white text-xs font-bold px-3 py-1.5 rounded-xl shadow-xs hover:bg-indigo-700"
+                    className="bg-pink-500 text-white border-2 border-pink-700 text-xs font-bold px-3 py-1 rounded-xl"
                   >
-                    Enregistrer
+                    OK ♡
                   </button>
                 </div>
               </form>
@@ -653,14 +661,14 @@ export default function App() {
                       <button
                         type="button"
                         onClick={() => supprimerFavori(prod.id)}
-                        className="absolute -top-1.5 -right-1.5 z-10 w-6 h-6 bg-rose-600 text-white rounded-full shadow-md flex items-center justify-center hover:bg-rose-700 active:scale-90 transition"
+                        className="absolute -top-1.5 -right-1.5 z-10 w-6 h-6 bg-red-500 text-white border-2 border-white rounded-full shadow flex items-center justify-center active:scale-90 transition"
                       >
-                        <X size={13} strokeWidth={3} />
+                        <X size={12} strokeWidth={3} />
                       </button>
                     )}
 
                     {lot > 1 && !modeEditionFavoris && (
-                      <span className="absolute top-2 left-2 bg-indigo-100 text-indigo-700 text-[9px] font-black px-1.5 py-0.5 rounded-md">
+                      <span className="absolute top-1.5 left-1.5 bg-purple-100 border border-purple-300 text-purple-700 font-pixel text-[8px] px-1.5 py-0.5 rounded-md">
                         x{lot}
                       </span>
                     )}
@@ -668,19 +676,19 @@ export default function App() {
                     <button
                       type="button"
                       onClick={() => ajouterRapide(prod)}
-                      className={`w-full group bg-white p-3 rounded-2xl border shadow-xs flex flex-col items-center text-center transition-all ${
-                        modeEditionFavoris
-                          ? 'border-rose-200 opacity-85'
-                          : 'border-slate-200/80 hover:border-indigo-300 active:scale-95'
+                      className={`kawaii-card w-full p-2.5 flex flex-col items-center text-center ${
+                        modeEditionFavoris ? 'opacity-80 border-red-300' : 'hover:border-pink-400'
                       }`}
                     >
-                      <div className="w-10 h-10 rounded-2xl bg-slate-50 group-hover:bg-indigo-50 flex items-center justify-center text-xl mb-1.5 transition-colors">
+                      <div className="w-10 h-10 rounded-xl bg-pink-50 border border-pink-200 flex items-center justify-center text-xl mb-1">
                         {prod.emoji}
                       </div>
-                      <span className="text-xs font-bold text-slate-700 line-clamp-1">{prod.nom}</span>
-                      <span className="text-xs font-black text-indigo-600 mt-1 tabular-nums">{ttcLot.toFixed(2)} €</span>
-                      <span className="text-[10px] font-medium text-slate-400 tabular-nums">
-                        {lot > 1 ? `${prod.prixHT.toFixed(2)}€ × ${lot}` : `${prod.prixHT.toFixed(2)}€ HT`}
+                      <span className="text-xs font-bold text-purple-950 line-clamp-1">{prod.nom}</span>
+                      <span className="font-pixel text-xs font-bold text-pink-600 mt-1 tabular-nums">
+                        {ttcLot.toFixed(2)}€
+                      </span>
+                      <span className="text-[10px] font-bold text-purple-400 tabular-nums">
+                        {lot > 1 ? `${prod.prixHT.toFixed(2)}€×${lot}` : `${prod.prixHT.toFixed(2)}€ HT`}
                       </span>
                     </button>
                   </div>
@@ -688,33 +696,35 @@ export default function App() {
               })}
             </div>
           </div>
+        </div>
 
-          {/* SECTION 3 : TICKET / CHARIOT EN COURS */}
-          <div>
-            <div className="flex justify-between items-center mb-2.5 px-1">
-              <h2 className="font-bold text-xs uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
-                <Receipt size={14} className="text-slate-500" /> Chariot ({panier.reduce((a, b) => a + b.qte, 0)})
-              </h2>
-              {panier.length > 0 && (
-                <button
-                  onClick={() => {
-                    if (confirm('Vider tout le panier ?')) setPanier([]);
-                  }}
-                  className="text-xs text-rose-600 hover:bg-rose-50 px-2.5 py-1 rounded-lg flex items-center gap-1 font-bold transition"
-                >
-                  <RotateCcw size={12} /> Vider
-                </button>
-              )}
-            </div>
+        {/* FENÊTRE 4 : CHARIOT / TICKET DE CAISSE */}
+        <div className="kawaii-window">
+          <div className="kawaii-titlebar">
+            <span className="font-pixel text-[11px] font-bold text-purple-950">
+              🛒 CHARIOT ({panier.reduce((a, b) => a + b.qte, 0)})
+            </span>
+            {panier.length > 0 && (
+              <button
+                onClick={() => {
+                  if (confirm('Vider tout le panier ?')) setPanier([]);
+                }}
+                className="text-[11px] text-red-600 bg-white border-2 border-red-300 px-2 py-0.5 rounded-lg flex items-center gap-1 font-bold hover:bg-red-50"
+              >
+                <RotateCcw size={11} /> Vider
+              </button>
+            )}
+          </div>
 
+          <div className="p-3.5">
             {panier.length === 0 ? (
-              <div className="text-center py-10 px-4 bg-white rounded-3xl border border-dashed border-slate-300">
-                <div className="w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto mb-3">
+              <div className="text-center py-8 px-4 bg-pink-50/50 rounded-2xl border-2 border-dashed border-pink-300">
+                <div className="w-12 h-12 rounded-2xl bg-white border-2 border-pink-300 text-pink-400 flex items-center justify-center mx-auto mb-2.5">
                   <ShoppingCart size={22} />
                 </div>
-                <p className="text-sm font-bold text-slate-600">Chariot vide</p>
-                <p className="text-xs text-slate-400 mt-1">
-                  Scanne les prix en rayon ou clique sur un produit habituel ci-dessus.
+                <p className="font-pixel text-xs text-purple-800">CHARIOT VIDE ♡</p>
+                <p className="text-xs font-semibold text-purple-500 mt-1">
+                  Ajoute un article en rayon ou clique sur tes favoris !
                 </p>
               </div>
             ) : (
@@ -730,59 +740,61 @@ export default function App() {
                   return (
                     <div
                       key={item.id}
-                      className="animate-item bg-white p-3.5 rounded-2xl border border-slate-200/80 shadow-xs flex justify-between items-center gap-2"
+                      className="animate-item bg-white p-3 rounded-2xl border-2 border-purple-200 flex justify-between items-center gap-2"
                     >
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-1.5">
                           <button
                             type="button"
                             onClick={() => epinglerDepuisChariot(item)}
-                            title={estDejaFavori ? 'Déjà dans tes produits habituels' : 'Enregistrer comme produit habituel'}
+                            title={estDejaFavori ? 'Déjà en favori' : 'Ajouter aux favoris'}
                             className={`shrink-0 transition ${
-                              estDejaFavori ? 'text-amber-400' : 'text-slate-300 hover:text-amber-400'
+                              estDejaFavori ? 'text-amber-400' : 'text-purple-200 hover:text-amber-400'
                             }`}
                           >
-                            <Star size={14} fill={estDejaFavori ? 'currentColor' : 'none'} />
+                            <Star size={15} fill={estDejaFavori ? 'currentColor' : 'none'} />
                           </button>
-                          <p className="font-bold text-sm text-slate-800 truncate">{item.nom}</p>
+                          <p className="font-bold text-sm text-purple-950 truncate">{item.nom}</p>
                           {lot > 1 && (
-                            <span className="text-[10px] font-black px-1.5 py-0.5 rounded-md bg-indigo-50 text-indigo-700 border border-indigo-200 shrink-0">
-                              Lot ×{lot}
+                            <span className="font-pixel text-[9px] px-1.5 py-0.5 rounded bg-purple-100 text-purple-700 border border-purple-300 shrink-0">
+                              ×{lot}
                             </span>
                           )}
                           <span
                             className={`text-[10px] font-extrabold px-1.5 py-0.5 rounded-md border shrink-0 ${
-                              TVA_STYLES[item.tva]?.badge || 'bg-slate-100 text-slate-600'
+                              TVA_STYLES[item.tva]?.badge || 'bg-purple-100 text-purple-700'
                             }`}
                           >
                             {item.tva}%
                           </span>
                         </div>
-                        <p className="text-xs text-slate-400 mt-0.5 tabular-nums pl-5">
+                        <p className="text-xs font-semibold text-purple-500 mt-0.5 tabular-nums pl-5">
                           {lot > 1
-                            ? `${unitHT.toFixed(2)}€ HT × ${lot} → ${lotTTC.toFixed(2)}€ TTC/lot`
+                            ? `${unitHT.toFixed(2)}€ HT × ${lot} = ${lotTTC.toFixed(2)}€ TTC`
                             : `${unitHT.toFixed(2)}€ HT • ${lotTTC.toFixed(2)}€ TTC/u`}
                         </p>
                       </div>
 
-                      <div className="flex items-center gap-2.5 shrink-0">
-                        <div className="flex items-center bg-slate-100 p-0.5 rounded-xl">
+                      <div className="flex items-center gap-2 shrink-0">
+                        <div className="flex items-center bg-pink-50 p-0.5 rounded-xl border border-pink-200">
                           <button
                             onClick={() => modifierQte(item.id, -1)}
-                            className="w-7 h-7 flex items-center justify-center rounded-lg hover:bg-white text-slate-600 transition"
+                            className="w-6 h-6 flex items-center justify-center rounded-lg bg-white text-pink-600 border border-pink-200"
                           >
-                            {item.qte === 1 ? <Trash2 size={13} className="text-rose-500" /> : <Minus size={13} />}
+                            {item.qte === 1 ? <Trash2 size={12} className="text-red-500" /> : <Minus size={12} />}
                           </button>
-                          <span className="w-6 text-center text-xs font-black tabular-nums">{item.qte}</span>
+                          <span className="w-6 text-center font-pixel text-xs font-bold text-purple-900 tabular-nums">
+                            {item.qte}
+                          </span>
                           <button
                             onClick={() => modifierQte(item.id, 1)}
-                            className="w-7 h-7 flex items-center justify-center rounded-lg hover:bg-white text-slate-600 transition"
+                            className="w-6 h-6 flex items-center justify-center rounded-lg bg-white text-pink-600 border border-pink-200"
                           >
-                            <Plus size={13} />
+                            <Plus size={12} />
                           </button>
                         </div>
-                        <span className="font-black text-sm w-16 text-right tabular-nums text-slate-900">
-                          {(lotTTC * item.qte).toFixed(2)} €
+                        <span className="font-pixel font-bold text-xs w-16 text-right tabular-nums text-pink-600">
+                          {(lotTTC * item.qte).toFixed(2)}€
                         </span>
                       </div>
                     </div>
