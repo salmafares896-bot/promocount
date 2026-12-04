@@ -11,7 +11,6 @@ build_apk:
     - sudo apt-get update -qq && sudo apt-get install -y -qq openjdk-21-jdk
     - export JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64
     - export PATH=$JAVA_HOME/bin:$PATH
-    - (yes || true) | sdkmanager --licenses > /dev/null
     - sudo npm install -g n
     - sudo n 24
     - hash -r
@@ -22,7 +21,7 @@ build_apk:
     - npm run build
     - npx cap sync android
     - cd android
-    - sh ./gradlew assembleDebug
+    - sh ./gradlew assembleDebug --no-daemon --stacktrace -Dorg.gradle.jvmargs="-Xmx2048m -XX:MaxMetaspaceSize=512m"
   artifacts:
     name: "PromoCount-APK"
     paths:
