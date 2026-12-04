@@ -9,7 +9,7 @@ build_apk:
     - if: $CI_COMMIT_BRANCH == "main" || $CI_COMMIT_BRANCH == "master"
   before_script:
     - sudo npm install -g n
-    - sudo n 22
+    - sudo n 24
     - hash -r
   script:
     - node -v
