@@ -17,8 +17,7 @@ build_apk:
     - npm run build
     - npx cap sync android
     - cd android
-    - chmod +x gradlew
-    - ./gradlew assembleDebug
+    - sh ./gradlew assembleDebug
   artifacts:
     name: "PromoCount-APK"
     paths:
