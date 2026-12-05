@@ -1,10 +1,10 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
 
 @layer base {
   body {
     font-family: 'Quicksand', sans-serif;
     color: #5c3a6e;
-    /* Fond damier pastel rose & lavande inspiré de tes visuels rétro */
     background-color: #fff0f6;
     background-image: 
       linear-gradient(45deg, #ffe3ee 25%, transparent 25%), 
@@ -15,6 +15,19 @@
     background-position: 0 0, 0 14px, 14px -14px, -14px 0;
     overscroll-behavior-y: none;
     -webkit-tap-highlight-color: transparent;
+    transition: background-color 0.2s ease, color 0.2s ease;
+  }
+
+  /* Mode sombre : Yami Kawaii / Tamagotchi Bunny (charbon, mauve fumé, cœurs pixel & nœuds) */
+  html.dark body {
+    color: #f7edf2;
+    background-color: #0d090c;
+    background-image:
+      url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='140' height='140' viewBox='0 0 140 140'><rect x='0' y='0' width='70' height='70' fill='%23140e13' fill-opacity='0.55'/><rect x='70' y='70' width='70' height='70' fill='%23140e13' fill-opacity='0.55'/><g fill='%23f7edf2' opacity='0.32'><!-- Coeur pixel tramé --><rect x='22' y='18' width='6' height='3'/><rect x='34' y='18' width='6' height='3'/><rect x='19' y='21' width='3' height='9'/><rect x='28' y='21' width='6' height='3'/><rect x='40' y='21' width='3' height='9'/><rect x='22' y='30' width='3' height='3'/><rect x='37' y='30' width='3' height='3'/><rect x='25' y='33' width='3' height='3'/><rect x='34' y='33' width='3' height='3'/><rect x='28' y='36' width='6' height='3'/><!-- Trame interieure coeur --><rect x='25' y='24' width='3' height='3' fill='%23d99bb7'/><rect x='31' y='24' width='3' height='3' fill='%23d99bb7'/><rect x='28' y='27' width='3' height='3' fill='%23d99bb7'/><rect x='34' y='27' width='3' height='3' fill='%23d99bb7'/><rect x='28' y='33' width='3' height='3' fill='%23d99bb7'/><!-- Petit noeud pixel --><rect x='92' y='24' width='3' height='9' fill='%23d99bb7'/><rect x='95' y='26' width='3' height='5' fill='%23d99bb7'/><rect x='98' y='27' width='4' height='3'/><rect x='102' y='26' width='3' height='5' fill='%23d99bb7'/><rect x='105' y='24' width='3' height='9' fill='%23d99bb7'/><!-- Lune & etoiles --><rect x='96' y='88' width='6' height='3'/><rect x='93' y='91' width='3' height='9'/><rect x='96' y='100' width='6' height='3'/><rect x='30' y='86' width='3' height='12' fill='%23d99bb7'/><rect x='24' y='91' width='15' height='3' fill='%23d99bb7'/><rect x='64' y='52' width='3' height='3'/><rect x='118' y='62' width='3' height='3'/><rect x='14' y='118' width='3' height='3'/></g></svg>"),
+      radial-gradient(circle at 18% 20%, rgba(168, 102, 134, 0.24) 0%, transparent 48%),
+      radial-gradient(circle at 82% 75%, rgba(138, 79, 108, 0.22) 0%, transparent 52%);
+    background-size: 140px 140px, 100% 100%, 100% 100%;
+    background-position: 0 0, 0 0, 0 0;
   }
 
   input[type="number"]::-webkit-inner-spin-button,
@@ -27,22 +40,28 @@
   }
 }
 
-/* Police Pixel Art pour les titres, compteurs et boutons rétro */
 .font-pixel {
   font-family: 'Silkscreen', monospace;
   letter-spacing: -0.03em;
 }
 
-/* Fenêtre rétro façon Windows 98 / Needy Streamer Overload */
+/* Fenêtres rétro */
 .kawaii-window {
   background: #fff9fc;
   border: 3px solid #f472b6;
   border-radius: 16px;
   box-shadow: 4px 4px 0px #f9a8d4;
   overflow: hidden;
+  transition: background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
-/* Barre de titre de fenêtre avec dégradé lavande -> rose */
+html.dark .kawaii-window {
+  background: #151014;
+  border: 2.5px solid #d99bb7;
+  box-shadow: 4px 4px 0px #78465e, 0 0 18px rgba(217, 155, 183, 0.14);
+}
+
+/* Barres de titre façon Tamagotchi / OS gothique-pastel */
 .kawaii-titlebar {
   background: linear-gradient(90deg, #c4b5fd 0%, #f9a8d4 100%);
   border-bottom: 3px solid #f472b6;
@@ -52,11 +71,23 @@
   justify-content: space-between;
 }
 
-/* Boutons rétro tactiles avec effet d'enfoncement au clic */
+html.dark .kawaii-titlebar {
+  background: linear-gradient(90deg, #24171f 0%, #422736 100%);
+  border-bottom: 2.5px solid #d99bb7;
+}
+
+/* Boutons d'action principaux */
 .kawaii-btn {
   border: 2.5px solid #ec4899;
   box-shadow: 3px 3px 0px #f472b6;
   transition: transform 0.08s ease, box-shadow 0.08s ease;
+}
+
+html.dark .kawaii-btn {
+  background: linear-gradient(180deg, #e5b3ca 0%, #cfa0b6 100%);
+  color: #140d11;
+  border: 2.5px solid #fdf6f9;
+  box-shadow: 3px 3px 0px #78465e;
 }
 
 .kawaii-btn:active {
@@ -64,7 +95,11 @@
   box-shadow: 1px 1px 0px #f472b6;
 }
 
-/* Cartes produits habituels style icônes de bureau pixel */
+html.dark .kawaii-btn:active {
+  box-shadow: 1px 1px 0px #78465e;
+}
+
+/* Cartes produits favoris avec motif vichy/damier sombre subtil */
 .kawaii-card {
   background: #ffffff;
   border: 2.5px solid #d8b4fe;
@@ -73,9 +108,70 @@
   transition: all 0.1s ease;
 }
 
+html.dark .kawaii-card {
+  background-color: #1c151a;
+  background-image:
+    linear-gradient(45deg, rgba(217, 155, 183, 0.05) 25%, transparent 25%),
+    linear-gradient(-45deg, rgba(217, 155, 183, 0.05) 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, rgba(217, 155, 183, 0.05) 75%),
+    linear-gradient(-45deg, transparent 75%, rgba(217, 155, 183, 0.05) 75%);
+  background-size: 12px 12px;
+  background-position: 0 0, 0 6px, 6px -6px, -6px 0;
+  border: 2px solid #c989a6;
+  box-shadow: 3px 3px 0px #693b51;
+}
+
 .kawaii-card:active {
   transform: translate(2px, 2px);
   box-shadow: 1px 1px 0px #e9d5ff;
+}
+
+html.dark .kawaii-card:active {
+  box-shadow: 1px 1px 0px #693b51;
+}
+
+/* Bouton pixel art biseauté */
+.pixel-theme-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 112px;
+  height: 45px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 0.06s steps(2);
+}
+
+.pixel-theme-btn:hover {
+  filter: brightness(1.06);
+}
+
+.pixel-theme-btn:active {
+  transform: translateY(2px);
+}
+
+.pixel-theme-btn__bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+}
+
+.pixel-theme-btn__label {
+  position: relative;
+  z-index: 1;
+  font-family: 'Silkscreen', monospace;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  line-height: 1;
+  margin-top: -1px;
 }
 
 @keyframes popIn {
